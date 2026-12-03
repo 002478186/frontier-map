@@ -87,6 +87,7 @@ struct ContentView: View {
                     if model.route != nil { routePanel }
                     HStack(spacing: 16) {
                         tool("location.north.line.fill", "Follow me") { model.followMe() }
+                        tool(model.threeD ? "map.fill" : "view.3d", model.threeD ? "Flat map" : "3D buildings") { model.toggle3D() }
                         tool("book.closed.fill", "Journal") { sheet = .journal }
                         tool("wand.and.stars", "Ask the guide to plan a trip") { sheet = .ask }
                         tool("square.3.layers.3d", "Map style, fog and offline maps") { sheet = .layers }

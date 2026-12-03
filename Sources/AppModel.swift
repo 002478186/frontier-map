@@ -47,6 +47,22 @@ final class AppModel: ObservableObject {
     @Published var skin = MapSkin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .frontier {
         didSet { UserDefaults.standard.set(skin.rawValue, forKey: "skin") }
     }
+    /// 3D view: the map tilts and buildings stand at their real heights.
+    @Published var threeD = UserDefaults.standard.bool(forKey: "threeD") {
+        didSet { UserDefaults.standard.set(threeD, forKey: "threeD") }
+    }
+    func toggle3D() {
+        threeD.toggle()
+        guard let map else { return }
+        map.style?.layer(withIdentifier: "buildings-3d")?.isVisible = threeD
+        let camera = map.camera
+        camera.pitch = threeD ? 60 : 0
+        // Buildings only come in from street level, so zoom in if we're too far out to see any.
+        if threeD, map.zoomLevel < 15.5 {
+            camera.altitude = MLNAltitudeForZoomLevel(16.5, 60, map.centerCoordinate.latitude, map.frame.size)
+        }
+        map.setCamera(camera, withDuration: 0.8, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+    }
     @Published var nightMode = NightMode(rawValue: UserDefaults.standard.string(forKey: "night") ?? "") ?? .auto {
         didSet { UserDefaults.standard.set(nightMode.rawValue, forKey: "night") }
     }

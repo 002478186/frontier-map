@@ -411,6 +411,21 @@ struct MapView: UIViewRepresentable {
                 bridges.lineWidth = NSExpression(forConstantValue: 12)
                 bridges.lineOpacity = NSExpression(forConstantValue: 0)
                 style.addLayer(bridges)
+                // 3D buildings at their real heights (OpenStreetMap render_height), under the labels.
+                let night = mapView.traitCollection.userInterfaceStyle == .dark
+                let wood = model.mapSkin == .frontier
+                let hex = wood ? (night ? MapStyle.night("#b89878") : "#b89878") : (night ? "#3a3d44" : "#d9d4cc")
+                let blocks = MLNFillExtrusionStyleLayer(identifier: "buildings-3d", source: planet)
+                blocks.sourceLayerIdentifier = "building"
+                blocks.minimumZoomLevel = 14
+                blocks.fillExtrusionColor = NSExpression(forConstantValue: UIColor(hex: hex))
+                blocks.fillExtrusionHeight = NSExpression(format: "mgl_coalesce({render_height, 6})")
+                blocks.fillExtrusionBase = NSExpression(format: "mgl_coalesce({render_min_height, 0})")
+                blocks.fillExtrusionOpacity = NSExpression(forConstantValue: 0.9)
+                blocks.isVisible = model.threeD
+                if let label = style.layers.first(where: { $0 is MLNSymbolStyleLayer }) {
+                    style.insertLayer(blocks, below: label)
+                } else { style.addLayer(blocks) }
             }
             let ink = UIColor(red: 0.23, green: 0.15, blue: 0.09, alpha: 1)
             let parchment = UIColor(red: 0.91, green: 0.84, blue: 0.69, alpha: 1)
@@ -453,5 +468,13 @@ struct MapView: UIViewRepresentable {
         func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: Error) {
             model.banner = "Map failed to load. Check your connection and MapTiler key."
         }
+    }
+}
+
+private extension UIColor {
+    /// "#rrggbb"
+    convenience init(hex: String) {
+        let v = Int(hex.dropFirst(), radix: 16) ?? 0
+        self.init(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
     }
 }
